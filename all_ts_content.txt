@@ -1,0 +1,2095 @@
+﻿
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\apps\web-dashboard\vite.config.ts
+========================================
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import path from 'path'
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+  },
+})
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\apps\web-dashboard\src\lib\utils.ts
+========================================
+import { type ClassValue, clsx } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\app.module.ts
+========================================
+// backend/src/app.module.ts
+import { Module } from '@nestjs/common';
+import { AccountingModule } from './accounting/accounting.module';
+import { InventoryModule } from './inventory/inventory.module';
+import { TablesModule } from './tables/tables.module';
+import { OrdersModule } from './orders/orders.module';
+import { PartiesModule } from './parties/parties.module';
+import { InvoicesModule } from './invoices/invoices.module';
+import { ReportsModule } from './reports/reports.module';
+import { AuthModule } from './auth/auth.module';
+import { BusinessUnitsModule } from './business-units/business-units.module';
+
+@Module({
+  imports: [
+    AccountingModule,
+    InventoryModule,
+    TablesModule,
+    OrdersModule,
+    PartiesModule,
+    InvoicesModule,
+    ReportsModule,
+    AuthModule,
+    BusinessUnitsModule,
+  ],
+})
+export class AppModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\main.ts
+========================================
+import 'dotenv/config';
+import { NestFactory } from '@nestjs/core';
+import { AppModule } from './app.module';
+
+async function bootstrap() {
+  const app = await NestFactory.create(AppModule);
+  app.enableCors();
+  await app.listen(3000);
+  console.log('ðŸš€ Server is running on http://localhost:3000');
+}
+bootstrap();
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\prisma-client.ts
+========================================
+// âœ… Ù†Ø³ØªØ®Ø¯Ù… adapter Ø¨Ø¯Ù„Ø§Ù‹ Ù…Ù† datasourceUrl
+import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
+
+// âœ… Ø§Ù„Ø±Ø§Ø¨Ø· Ù…Ø¨Ø§Ø´Ø±Ø©
+const DATABASE_URL = "postgresql://neondb_owner:npg_DM6l0PudWVKT@ep-nameless-forest-ai8ylni6-pooler.c-4.us-east-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require";
+
+// âœ… Ø¥Ù†Ø´Ø§Ø¡ Pool Ù…Ù† pg
+const pool = new Pool({ connectionString: DATABASE_URL });
+
+// âœ… Ø¥Ù†Ø´Ø§Ø¡ Prisma adapter
+const adapter = new PrismaPg(pool);
+
+// âœ… Ø¥Ù†Ø´Ø§Ø¡ PrismaClient Ù…Ø¹ adapter
+export const prisma = new PrismaClient({ adapter });
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\seed.ts
+========================================
+// src/seed.ts
+import { prisma } from './prisma-client';
+
+async function main() {
+  console.log('ðŸŒ± Ø¨Ø¯Ø¡ Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠØ©...');
+
+  // 1. Ø£Ù†ÙˆØ§Ø¹ Ø§Ù„ÙƒÙŠØ§Ù†Ø§Øª
+  const types = [
+    { key: 'restaurant', name: 'Ù…Ø·Ø¹Ù…' },
+    { key: 'bar', name: 'Ø¨Ø§Ø±' },
+    { key: 'warehouse', name: 'Ù…Ø®Ø²Ù†' },
+    { key: 'training', name: 'Ù…Ø±ÙƒØ² ØªØ¯Ø±ÙŠØ¨' },
+    { key: 'hr', name: 'Ø§Ù„Ù…ÙˆØ§Ø±Ø¯ Ø§Ù„Ø¨Ø´Ø±ÙŠØ©' },
+    { key: 'accounting', name: 'Ù…Ø­Ø§Ø³Ø¨Ø©' },
+  ];
+
+  for (const type of types) {
+    await prisma.businessUnitType.upsert({
+      where: { key: type.key },
+      update: {},
+      create: type,
+    });
+    console.log(`âœ… ØªÙ… Ø¥Ø¶Ø§ÙØ© Ù†ÙˆØ¹ Ø§Ù„ÙƒÙŠØ§Ù†: ${type.name}`);
+  }
+
+  // 2. Ø¬Ù„Ø¨ ID Ù†ÙˆØ¹ "Ù…Ø·Ø¹Ù…"
+  const restaurantType = await prisma.businessUnitType.findUnique({
+    where: { key: 'restaurant' },
+  });
+
+  if (!restaurantType) {
+    throw new Error('Ù†ÙˆØ¹ Ø§Ù„ÙƒÙŠØ§Ù† "Ù…Ø·Ø¹Ù…" ØºÙŠØ± Ù…ÙˆØ¬ÙˆØ¯');
+  }
+
+  // 3. ÙƒÙŠØ§Ù† ÙˆØ§Ø­Ø¯ (Ù…Ø·Ø¹Ù…)
+  const restaurant = await prisma.businessUnit.upsert({
+    where: { id: 'restaurant-main' },
+    update: {},
+    create: {
+      id: 'restaurant-main',
+      name: 'Ù…Ø·Ø¹Ù… Ø§Ù„Ù†Ø®Ø¨Ø©',
+      nameEn: 'Elite Restaurant',
+      typeId: restaurantType.id, // âœ… Ù†Ø³ØªØ®Ø¯Ù… id Ù…Ø´ key
+      address: 'Ø§Ù„Ù‚Ø§Ù‡Ø±Ø©ØŒ Ù…ØµØ±',
+      defaultLanguage: 'ar',
+    },
+  });
+  console.log(`âœ… ØªÙ… Ø¥Ø¶Ø§ÙØ© Ø§Ù„ÙƒÙŠØ§Ù†: ${restaurant.name}`);
+
+  // 4. Ø­Ø³Ø§Ø¨ ÙˆØ§Ø­Ø¯ Ø§ÙØªØ±Ø§Ø¶ÙŠ (Ù†Ù‚Ø¯ÙŠØ©)
+  const cashAccount = await prisma.chartOfAccount.upsert({
+    where: { code: '100001' },
+    update: {},
+    create: {
+      code: '100001',
+      name: 'Ù†Ù‚Ø¯ÙŠØ©',
+      nameEn: 'Cash',
+      accountType: 'Assets',
+    },
+  });
+  console.log(`âœ… ØªÙ… Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ø­Ø³Ø§Ø¨: ${cashAccount.name}`);
+
+  // 5. Ù…Ø³ØªØ®Ø¯Ù… ÙˆØ§Ø­Ø¯ (Admin)
+  const admin = await prisma.user.upsert({
+    where: { username: 'admin' },
+    update: {},
+    create: {
+      username: 'admin',
+      password: '123456', // âš ï¸ ÙÙŠ Ø§Ù„Ø­Ù‚ÙŠÙ‚Ø© Ù„Ø§Ø²Ù… ØªØ´ÙØ±Ù‡Ø§ Ø¨Ù€ bcrypt
+      name: 'Ù…Ø¯ÙŠØ± Ø§Ù„Ù†Ø¸Ø§Ù…',
+      email: 'admin@example.com',
+      isActive: true,
+    },
+  });
+  console.log(`âœ… ØªÙ… Ø¥Ø¶Ø§ÙØ© Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…: ${admin.name}`);
+
+  console.log('ðŸŽ‰ ØªÙ… Ø¥Ø¶Ø§ÙØ© Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠØ© Ø¨Ù†Ø¬Ø§Ø­!');
+}
+
+main()
+  .catch((e) => {
+    console.error('âŒ Ø­Ø¯Ø« Ø®Ø·Ø£:', e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\accounting\accounting.controller.ts
+========================================
+import { Controller, Post, Get, Body, Query, UseGuards } from '@nestjs/common';
+import { AccountingService } from './accounting.service';
+import { CreateJournalEntryDto } from './dto/create-journal-entry.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('accounting')
+@UseGuards(JwtAuthGuard)
+export class AccountingController {
+  constructor(private readonly accountingService: AccountingService) {}
+
+  @Post('journal-entry')
+  create(@Body() dto: CreateJournalEntryDto) {
+    return this.accountingService.createJournalEntry(dto);
+  }
+
+  @Get('journal-entries')
+  findAll(@Query('businessUnitId') businessUnitId?: string) {
+    return this.accountingService.findAll(businessUnitId);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\accounting\accounting.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { AccountingService } from './accounting.service';
+import { AccountingController } from './accounting.controller';
+
+@Module({
+  providers: [AccountingService],
+  controllers: [AccountingController],
+})
+export class AccountingModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\accounting\accounting.service.ts
+========================================
+import { Injectable } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateJournalEntryDto } from './dto/create-journal-entry.dto';
+
+@Injectable()
+export class AccountingService {
+  async createJournalEntry(dto: CreateJournalEntryDto) {
+    // âœ… Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† ÙˆØ¬ÙˆØ¯ businessUnitId
+    const businessUnit = await prisma.businessUnit.findUnique({
+      where: { id: dto.businessUnitId },
+    });
+    if (!businessUnit) {
+      throw new Error(`BusinessUnit with id ${dto.businessUnitId} not found`);
+    }
+
+    // âœ… ØªØ­ÙˆÙŠÙ„ accountId Ù…Ù† code Ø¥Ù„Ù‰ id ÙØ¹Ù„ÙŠ
+    const accountIds: string[] = []; // <-- Ø­Ø¯Ø¯Ù†Ø§ Ø§Ù„Ù†ÙˆØ¹ Ù‡Ù†Ø§
+    for (const line of dto.lines) {
+      const account = await prisma.chartOfAccount.findUnique({
+        where: { code: line.accountId },
+      });
+      if (!account) {
+        throw new Error(`Account with code ${line.accountId} not found`);
+      }
+      accountIds.push(account.id);
+    }
+
+    const totalDebit = dto.lines
+      .filter((line: { type: string; amount: number }) => line.type === 'DEBIT')
+      .reduce((sum: number, line: { amount: number }) => sum + line.amount, 0);
+
+    const totalCredit = dto.lines
+      .filter((line: { type: string; amount: number }) => line.type === 'CREDIT')
+      .reduce((sum: number, line: { amount: number }) => sum + line.amount, 0);
+
+    if (totalDebit !== totalCredit) {
+      throw new Error('Ù…Ø¬Ù…ÙˆØ¹ Ø§Ù„Ù…Ø¯ÙŠÙ† ÙŠØ¬Ø¨ Ø£Ù† ÙŠØ³Ø§ÙˆÙŠ Ù…Ø¬Ù…ÙˆØ¹ Ø§Ù„Ø¯Ø§Ø¦Ù†');
+    }
+
+    return prisma.journalEntry.create({
+      data: {
+        reference: dto.reference,
+        description: dto.description,
+        businessUnitId: dto.businessUnitId,
+        lines: {
+          create: dto.lines.map((line, index) => ({
+            accountId: accountIds[index],
+            type: line.type,
+            amount: line.amount,
+            description: line.description,
+          })),
+        },
+      },
+      include: {
+        lines: {
+          include: {
+            account: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findAll(businessUnitId?: string) {
+    return prisma.journalEntry.findMany({
+      where: businessUnitId ? { businessUnitId } : undefined,
+      include: {
+        lines: {
+          include: {
+            account: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\accounting\dto\create-journal-entry.dto.ts
+========================================
+export class CreateJournalEntryDto {
+  reference: string;
+  description?: string;
+  businessUnitId: string;
+  lines: {
+    accountId: string;
+    type: 'DEBIT' | 'CREDIT';
+    amount: number;
+    description?: string;
+  }[];
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\auth.controller.ts
+========================================
+import { Controller, Post, Body } from '@nestjs/common';
+import { AuthService } from './auth.service';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+
+@Controller('auth')
+export class AuthController {
+  constructor(private authService: AuthService) {}
+
+  @Post('register')
+  register(@Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto);
+  }
+
+  @Post('login')
+  login(@Body() loginDto: LoginDto) {
+    return this.authService.login(loginDto);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\auth.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { AuthService } from './auth.service';
+import { AuthController } from './auth.controller';
+import { JwtStrategy } from './strategies/jwt.strategy';
+
+@Module({
+  imports: [
+    PassportModule,
+    JwtModule.register({
+      secret: 'your-secret-key-change-this-in-production',
+      signOptions: { expiresIn: '7d' },
+    }),
+  ],
+  providers: [AuthService, JwtStrategy],
+  controllers: [AuthController],
+  exports: [AuthService],
+})
+export class AuthModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\auth.service.ts
+========================================
+import { Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcryptjs';
+import { prisma } from '../prisma-client';
+import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
+
+@Injectable()
+export class AuthService {
+  constructor(private jwtService: JwtService) {}
+
+  async register(registerDto: RegisterDto) {
+  try {
+    console.log('ðŸ“ Registering user:', registerDto.username);
+    
+    const existingUser = await prisma.user.findUnique({
+      where: { username: registerDto.username },
+    });
+    if (existingUser) {
+      throw new ConflictException('Username already exists');
+    }
+
+    const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    console.log('âœ… Password hashed');
+
+    let role = await prisma.role.findUnique({
+      where: { key: registerDto.roleKey || 'owner' },
+    });
+    if (!role) {
+      role = await prisma.role.create({
+        data: {
+          key: 'owner',
+          name: 'Ù…Ø§Ù„Ùƒ',
+          description: 'Ø§Ù„Ù…Ø§Ù„Ùƒ Ù„Ø¯ÙŠÙ‡ ØµÙ„Ø§Ø­ÙŠØ© ÙƒØ§Ù…Ù„Ø©',
+        },
+      });
+      console.log('âœ… Role created');
+    }
+    console.log('âœ… Role found:', role.key);
+
+    const user = await prisma.user.create({
+      data: {
+        username: registerDto.username,
+        password: hashedPassword,
+        name: registerDto.name,
+        email: registerDto.email,
+        isActive: true,
+        roles: {
+          create: {
+            roleId: role.id,
+          },
+        },
+        businessUnits: {
+          create: {
+            businessUnitId: registerDto.businessUnitId,
+          },
+        },
+      },
+    });
+    console.log('âœ… User created:', user.id);
+
+    const { password, ...result } = user;
+    return result;
+  } catch (error) {
+    console.error('âŒ Register Error:', error);
+    throw error;
+  }
+}
+
+  async login(loginDto: LoginDto) {
+    // 1. Ø§Ù„Ø¨Ø­Ø« Ø¹Ù† Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ù…Ø¹ ØµÙ„Ø§Ø­ÙŠØ§ØªÙ‡ ÙˆØ§Ù„ÙƒÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ø±ØªØ¨Ø·Ø©
+    const user = await prisma.user.findUnique({
+      where: { username: loginDto.username },
+      include: {
+        roles: { include: { role: true } },
+        businessUnits: { include: { businessUnit: true } },
+      },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // 2. Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† ÙƒÙ„Ù…Ø© Ø§Ù„Ù…Ø±ÙˆØ±
+    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    // 3. ØªØ­Ø¶ÙŠØ± Ø§Ù„Ù€ payload
+    const payload = {
+      sub: user.id,
+      username: user.username,
+      name: user.name,
+      role: user.roles[0]?.role.key || 'user',
+      businessUnitId: user.businessUnits[0]?.businessUnitId || null,
+    };
+
+    // 4. Ø¥ØµØ¯Ø§Ø± Ø§Ù„ØªÙˆÙƒÙ†
+    return {
+      access_token: this.jwtService.sign(payload),
+      user: {
+        id: user.id,
+        username: user.username,
+        name: user.name,
+        role: payload.role,
+        businessUnitId: payload.businessUnitId,
+      },
+    };
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\dto\login.dto.ts
+========================================
+export class LoginDto {
+  username: string;
+  password: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\dto\register.dto.ts
+========================================
+export class RegisterDto {
+  username: string;
+  password: string;
+  name: string;
+  email?: string;
+  businessUnitId: string; // Ø±Ø¨Ø· Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø¨Ø§Ù„ÙƒÙŠØ§Ù† (Ù…Ø·Ø¹Ù… Ø§Ù„Ù†Ø®Ø¨Ø©)
+  roleKey?: string; // owner, manager, cashier, captain
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\guards\jwt-auth.guard.ts
+========================================
+import { Injectable, ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+
+@Injectable()
+export class JwtAuthGuard extends AuthGuard('jwt') {
+  canActivate(context: ExecutionContext) {
+    // Ø¥Ø¶Ø§ÙØ© try-catch Ø¹Ø´Ø§Ù† Ù†Ø¹Ø±Ù Ø§Ù„Ø®Ø·Ø£ Ø¨Ø§Ù„Ø¶Ø¨Ø·
+    try {
+      return super.canActivate(context);
+    } catch (error) {
+      console.error('JwtAuthGuard error:', error);
+      throw new UnauthorizedException('Invalid token');
+    }
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\auth\strategies\jwt.strategy.ts
+========================================
+import { Injectable } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: 'your-secret-key-change-this-in-production',
+    });
+  }
+
+  async validate(payload: any) {
+    return { userId: payload.sub, username: payload.username, role: payload.role, businessUnitId: payload.businessUnitId };
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\business-units.controller.ts
+========================================
+import { Controller, Post, Body, Get, Param, UsePipes, ValidationPipe } from '@nestjs/common';
+import { BusinessUnitsService } from './business-units.service';
+import { CreateBusinessUnitDto } from './dto/create-business-unit.dto';
+import { CloneBusinessUnitDto } from './dto/clone-business-unit.dto';
+import { CreateConsolidationGroupDto } from './dto/consolidation-group.dto';
+
+@Controller('business-units')
+export class BusinessUnitsController {
+  constructor(private service: BusinessUnitsService) {}
+
+  @Post()
+  @UsePipes(new ValidationPipe({ transform: true }))
+  create(@Body() dto: CreateBusinessUnitDto) {
+    return this.service.create(dto);
+  }
+
+  @Post('clone')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  clone(@Body() dto: CloneBusinessUnitDto) {
+    return this.service.clone(dto);
+  }
+
+  @Post('consolidation-groups')
+  @UsePipes(new ValidationPipe({ transform: true }))
+  createGroup(@Body() dto: CreateConsolidationGroupDto) {
+    return this.service.createConsolidationGroup(dto);
+  }
+
+  @Get('consolidation-groups/:id/report')
+  getConsolidatedReport(@Param('id') id: string) {
+    return this.service.getConsolidatedReport(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\business-units.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { BusinessUnitsService } from './business-units.service';
+import { BusinessUnitsController } from './business-units.controller';
+
+@Module({
+  providers: [BusinessUnitsService],
+  controllers: [BusinessUnitsController],
+})
+export class BusinessUnitsModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\business-units.service.ts
+========================================
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateBusinessUnitDto } from './dto/create-business-unit.dto';
+import { CloneBusinessUnitDto } from './dto/clone-business-unit.dto';
+import { CreateConsolidationGroupDto } from './dto/consolidation-group.dto';
+
+@Injectable()
+export class BusinessUnitsService {
+  async create(dto: CreateBusinessUnitDto) {
+    // âœ… Validation: ØªØ£ÙƒØ¯ Ø¥Ù† typeId Ù…ÙˆØ¬ÙˆØ¯
+    if (!dto.typeId || dto.typeId.trim() === '') {
+      throw new BadRequestException('typeId is required');
+    }
+
+    const type = await prisma.businessUnitType.findUnique({
+      where: { id: dto.typeId },
+    });
+    if (!type) throw new NotFoundException('BusinessUnitType not found');
+
+    return prisma.businessUnit.create({
+      data: {
+        name: dto.name,
+        nameEn: dto.nameEn,
+        typeId: dto.typeId,
+        address: dto.address,
+        taxNumber: dto.taxNumber,
+        defaultLanguage: dto.defaultLanguage || 'ar',
+        consolidationGroupId: dto.consolidationGroupId || null,
+      },
+    });
+  }
+
+  async clone(dto: CloneBusinessUnitDto) {
+    const source = await prisma.businessUnit.findUnique({
+      where: { id: dto.sourceId },
+      include: {
+        inventoryItems: true,
+        tables: true,
+        settings: true,
+      },
+    });
+    if (!source) throw new NotFoundException('Source BusinessUnit not found');
+
+    const newUnit = await prisma.businessUnit.create({
+      data: {
+        name: dto.newName,
+        nameEn: dto.newNameEn || source.nameEn,
+        typeId: dto.newTypeId || source.typeId,
+        address: source.address,
+        taxNumber: source.taxNumber,
+        defaultLanguage: source.defaultLanguage,
+        consolidationGroupId: dto.newConsolidationGroupId || null,
+      },
+    });
+
+    // Ù†Ø³Ø® Ø§Ù„Ø£ØµÙ†Ø§Ù
+    if (source.inventoryItems?.length) {
+      for (const item of source.inventoryItems) {
+        await prisma.inventoryItem.create({
+          data: {
+            code: item.code,
+            nameAr: item.nameAr,
+            nameEn: item.nameEn,
+            category: item.category,
+            unit: item.unit,
+            costPrice: item.costPrice,
+            sellPrice: item.sellPrice,
+            minStock: item.minStock,
+            hasExpiry: item.hasExpiry,
+            businessUnitId: newUnit.id,
+          },
+        });
+      }
+    }
+
+    // Ù†Ø³Ø® Ø§Ù„Ø·Ø§ÙˆÙ„Ø§Øª
+    if (source.tables?.length) {
+      for (const table of source.tables) {
+        await prisma.table.create({
+          data: {
+            number: table.number,
+            name: table.name,
+            status: 'free',
+            businessUnitId: newUnit.id,
+          },
+        });
+      }
+    }
+
+    // Ù†Ø³Ø® Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª
+    if (source.settings?.length) {
+      for (const setting of source.settings) {
+        await prisma.setting.create({
+          data: {
+            key: setting.key,
+            value: setting.value as any,
+            category: setting.category,
+            businessUnitId: newUnit.id,
+          },
+        });
+      }
+    }
+
+    return newUnit;
+  }
+
+  async createConsolidationGroup(dto: CreateConsolidationGroupDto) {
+    // âœ… Validation
+    if (!dto.name || dto.name.trim() === '') {
+      throw new BadRequestException('Group name is required');
+    }
+    if (!dto.businessUnitIds || dto.businessUnitIds.length === 0) {
+      throw new BadRequestException('At least one business unit is required');
+    }
+
+    const units = await prisma.businessUnit.findMany({
+      where: { id: { in: dto.businessUnitIds } },
+    });
+    if (units.length !== dto.businessUnitIds.length) {
+      throw new NotFoundException('Some BusinessUnits not found');
+    }
+
+    return prisma.consolidationGroup.create({
+      data: {
+        name: dto.name,
+        businessUnits: {
+          connect: dto.businessUnitIds.map((id: string) => ({ id })),
+        },
+      },
+      include: {
+        businessUnits: true,
+      },
+    });
+  }
+
+  async getConsolidatedReport(groupId: string) {
+    const group = await prisma.consolidationGroup.findUnique({
+      where: { id: groupId },
+      include: { businessUnits: true },
+    });
+    if (!group) throw new NotFoundException('ConsolidationGroup not found');
+
+    const unitIds = group.businessUnits.map((u: any) => u.id);
+
+    const journalEntries = await prisma.journalEntry.findMany({
+      where: { businessUnitId: { in: unitIds } },
+      include: { lines: true },
+    });
+
+    let totalRevenue = 0;
+    let totalExpenses = 0;
+
+    for (const entry of journalEntries) {
+      for (const line of entry.lines) {
+        // âœ… ØªØµØ­ÙŠØ­: Ø§Ø³ØªØ®Ø¯Ù… Number() Ù„ØªØ­ÙˆÙŠÙ„ Decimal
+        const amount = Number(line.amount);
+        if (line.type === 'CREDIT') totalRevenue += amount;
+        else if (line.type === 'DEBIT') totalExpenses += amount;
+      }
+    }
+
+    const totalProfit = totalRevenue - totalExpenses;
+
+    const perUnitReport = await Promise.all(
+      unitIds.map(async (id: string) => {
+        const unitEntries = await prisma.journalEntry.findMany({
+          where: { businessUnitId: id },
+          include: { lines: true },
+        });
+        let revenue = 0,
+          expenses = 0;
+        for (const entry of unitEntries) {
+          for (const line of entry.lines) {
+            const amount = Number(line.amount);
+            if (line.type === 'CREDIT') revenue += amount;
+            else if (line.type === 'DEBIT') expenses += amount;
+          }
+        }
+        return {
+          businessUnitId: id,
+          revenue,
+          expenses,
+          profit: revenue - expenses,
+        };
+      })
+    );
+
+    return {
+      groupName: group.name,
+      totalRevenue,
+      totalExpenses,
+      totalProfit,
+      perUnit: perUnitReport,
+    };
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\dto\clone-business-unit.dto.ts
+========================================
+import { IsString, IsOptional, IsNotEmpty, IsBoolean } from 'class-validator';
+
+export class CloneBusinessUnitDto {
+  @IsString()
+  @IsNotEmpty()
+  sourceId: string;
+
+  @IsString()
+  @IsNotEmpty()
+  newName: string;
+
+  @IsString()
+  @IsOptional()
+  newNameEn?: string;
+
+  @IsString()
+  @IsOptional()
+  newTypeId?: string;
+
+  @IsString()
+  @IsOptional()
+  newConsolidationGroupId?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  includeOrders?: boolean;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\dto\consolidation-group.dto.ts
+========================================
+import { IsString, IsArray, IsNotEmpty, ArrayMinSize } from 'class-validator';
+
+export class CreateConsolidationGroupDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  businessUnitIds: string[];
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\business-units\dto\create-business-unit.dto.ts
+========================================
+import { IsString, IsOptional, IsNotEmpty } from 'class-validator';
+
+export class CreateBusinessUnitDto {
+  @IsString()
+  @IsNotEmpty()
+  name: string;
+
+  @IsString()
+  @IsOptional()
+  nameEn?: string;
+
+  @IsString()
+  @IsNotEmpty()
+  typeId: string;
+
+  @IsString()
+  @IsOptional()
+  address?: string;
+
+  @IsString()
+  @IsOptional()
+  taxNumber?: string;
+
+  @IsString()
+  @IsOptional()
+  defaultLanguage?: string;
+
+  @IsString()
+  @IsOptional()
+  consolidationGroupId?: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\inventory\inventory.controller.ts
+========================================
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { InventoryService } from './inventory.service';
+import { CreateItemDto } from './dto/create-item.dto';
+import { UpdateItemDto } from './dto/update-item.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('inventory')
+@UseGuards(JwtAuthGuard)
+export class InventoryController {
+  constructor(private readonly inventoryService: InventoryService) {}
+
+  @Post('items')
+  create(@Body() createItemDto: CreateItemDto) {
+    return this.inventoryService.create(createItemDto);
+  }
+
+  @Get('items')
+async findAll(@Query('businessUnitId') businessUnitId?: string) {
+  try {
+    return await this.inventoryService.findAll(businessUnitId);
+  } catch (error) {
+    console.error('âŒ Error in findAll:', error);
+    throw error;
+  }
+}
+
+  @Get('items/:id')
+  findOne(@Param('id') id: string) {
+    return this.inventoryService.findOne(id);
+  }
+
+  @Patch('items/:id')
+  update(@Param('id') id: string, @Body() updateItemDto: UpdateItemDto) {
+    return this.inventoryService.update(id, updateItemDto);
+  }
+
+  @Delete('items/:id')
+  remove(@Param('id') id: string) {
+    return this.inventoryService.remove(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\inventory\inventory.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { InventoryService } from './inventory.service';
+import { InventoryController } from './inventory.controller';
+import { prisma } from '../prisma-client'; // Ù‡Ù†Ø³ØªØ®Ø¯Ù…Ù‡ ÙÙŠ Ø§Ù„Ù€ Service
+
+@Module({
+  providers: [InventoryService],
+  controllers: [InventoryController],
+})
+export class InventoryModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\inventory\inventory.service.ts
+========================================
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateItemDto } from './dto/create-item.dto';
+import { UpdateItemDto } from './dto/update-item.dto';
+
+@Injectable()
+export class InventoryService {
+  // Ø¥Ø¶Ø§ÙØ© ØµÙ†Ù Ø¬Ø¯ÙŠØ¯
+  async create(createItemDto: CreateItemDto) {
+    // Ù†ØªØ£ÙƒØ¯ Ø¥Ù† Ø§Ù„Ù€ BusinessUnit Ù…ÙˆØ¬ÙˆØ¯
+    const businessUnit = await prisma.businessUnit.findUnique({
+      where: { id: createItemDto.businessUnitId },
+    });
+    if (!businessUnit) {
+      throw new NotFoundException(`BusinessUnit with id ${createItemDto.businessUnitId} not found`);
+    }
+
+    return prisma.inventoryItem.create({
+      data: {
+        code: createItemDto.code,
+        nameAr: createItemDto.nameAr,
+        nameEn: createItemDto.nameEn,
+        category: createItemDto.category,
+        unit: createItemDto.unit,
+        costPrice: createItemDto.costPrice,
+        sellPrice: createItemDto.sellPrice,
+        minStock: createItemDto.minStock,
+        hasExpiry: createItemDto.hasExpiry || false,
+        businessUnitId: createItemDto.businessUnitId,
+      },
+    });
+  }
+
+  // Ø¬Ù„Ø¨ ÙƒÙ„ Ø§Ù„Ø£ØµÙ†Ø§Ù (Ù…Ø¹ Ø¥Ù…ÙƒØ§Ù†ÙŠØ© Ø§Ù„ØªØµÙÙŠØ© Ø­Ø³Ø¨ Ø§Ù„ÙƒÙŠØ§Ù†)
+  async findAll(businessUnitId?: string) {
+    return prisma.inventoryItem.findMany({
+      where: businessUnitId ? { businessUnitId } : undefined,
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  // Ø¬Ù„Ø¨ ØµÙ†Ù ÙˆØ§Ø­Ø¯ Ø¨Ø§Ù„Ù€ ID
+  async findOne(id: string) {
+    const item = await prisma.inventoryItem.findUnique({
+      where: { id },
+    });
+    if (!item) {
+      throw new NotFoundException(`Item with id ${id} not found`);
+    }
+    return item;
+  }
+
+  // ØªØ¹Ø¯ÙŠÙ„ ØµÙ†Ù
+  async update(id: string, updateItemDto: UpdateItemDto) {
+    // Ù†ØªØ£ÙƒØ¯ Ø¥Ù† Ø§Ù„ØµÙ†Ù Ù…ÙˆØ¬ÙˆØ¯
+    await this.findOne(id);
+
+    return prisma.inventoryItem.update({
+      where: { id },
+      data: updateItemDto,
+    });
+  }
+
+  // Ø­Ø°Ù ØµÙ†Ù
+  async remove(id: string) {
+    await this.findOne(id);
+    return prisma.inventoryItem.delete({
+      where: { id },
+    });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\inventory\dto\create-item.dto.ts
+========================================
+export class CreateItemDto {
+  code: string;
+  nameAr: string;
+  nameEn?: string;
+  category: string;
+  unit: string;
+  costPrice: number;
+  sellPrice: number;
+  minStock: number;
+  hasExpiry?: boolean;
+  businessUnitId: string; // Ù„Ø§Ø²Ù… Ù†Ø±Ø¨Ø·Ù‡ Ø¨Ø§Ù„ÙƒÙŠØ§Ù† (Ø§Ù„Ù…Ø·Ø¹Ù…/Ø§Ù„Ø´Ø±ÙƒØ©)
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\inventory\dto\update-item.dto.ts
+========================================
+export class UpdateItemDto {
+  code?: string;
+  nameAr?: string;
+  nameEn?: string;
+  category?: string;
+  unit?: string;
+  costPrice?: number;
+  sellPrice?: number;
+  minStock?: number;
+  hasExpiry?: boolean;
+  businessUnitId?: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\invoices\invoices.controller.ts
+========================================
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { InvoicesService } from './invoices.service';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('invoices')
+@UseGuards(JwtAuthGuard)
+export class InvoicesController {
+  constructor(private readonly invoicesService: InvoicesService) {}
+
+  @Post()
+  create(@Body() createInvoiceDto: CreateInvoiceDto) {
+    return this.invoicesService.create(createInvoiceDto);
+  }
+
+  @Get()
+  findAll(@Query('businessUnitId') businessUnitId?: string) {
+    return this.invoicesService.findAll(businessUnitId);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.invoicesService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateInvoiceDto: UpdateInvoiceDto) {
+    return this.invoicesService.update(id, updateInvoiceDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.invoicesService.remove(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\invoices\invoices.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { InvoicesService } from './invoices.service';
+import { InvoicesController } from './invoices.controller';
+
+@Module({
+  providers: [InvoicesService],
+  controllers: [InvoicesController],
+})
+export class InvoicesModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\invoices\invoices.service.ts
+========================================
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { UpdateInvoiceDto } from './dto/update-invoice.dto';
+
+@Injectable()
+export class InvoicesService {
+  async create(createInvoiceDto: CreateInvoiceDto) {
+    // 1. Ù†ØªØ£ÙƒØ¯ Ù…Ù† ÙˆØ¬ÙˆØ¯ Ø§Ù„Ø·Ù„Ø¨
+    const order = await prisma.order.findUnique({
+      where: { id: createInvoiceDto.orderId },
+      include: { items: { include: { item: true } }, table: true },
+    });
+    if (!order) {
+      throw new NotFoundException(`Order with id ${createInvoiceDto.orderId} not found`);
+    }
+
+    // 2. Ù†ØªØ£ÙƒØ¯ Ù…Ù† ÙˆØ¬ÙˆØ¯ Ø§Ù„Ø¹Ù…ÙŠÙ„ (Party)
+    const party = await prisma.party.findUnique({
+      where: { id: createInvoiceDto.partyId },
+    });
+    if (!party) {
+      throw new NotFoundException(`Party with id ${createInvoiceDto.partyId} not found`);
+    }
+
+    // 3. Ø­Ø³Ø§Ø¨ Ø§Ù„Ø¥Ø¬Ù…Ø§Ù„ÙŠØ§Øª
+    let subtotal = 0;
+    const invoiceItems = order.items.map((item) => {
+      const total = item.quantity * item.item.sellPrice;
+      subtotal += total;
+      return {
+        itemId: item.itemId,
+        quantity: item.quantity,
+        unitPrice: item.item.sellPrice,
+        total: total,
+      };
+    });
+
+    const discount = createInvoiceDto.discount || 0;
+    const tax = (subtotal - discount) * 0.14;
+    const total = subtotal - discount + tax;
+
+    // ØªÙˆÙ„ÙŠØ¯ Ø±Ù‚Ù… ÙØ§ØªÙˆØ±Ø© ÙØ±ÙŠØ¯
+    const invoiceNumber = `INV-${Date.now().toString().slice(-8)}`;
+
+    // 4. Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„ÙØ§ØªÙˆØ±Ø©
+    const invoice = await prisma.invoice.create({
+      data: {
+        number: invoiceNumber,
+        orderId: order.id,
+        partyId: party.id,
+        businessUnitId: createInvoiceDto.businessUnitId,
+        subtotal: subtotal,
+        total: total,
+        tax: tax,
+        discount: discount,
+        status: 'paid',
+        items: {
+          create: invoiceItems,
+        },
+      },
+      include: {
+        items: { include: { item: true } },
+        party: true,
+        order: { include: { table: true } },
+      },
+    });
+
+    // 5. ØªØ­Ø¯ÙŠØ« Ø­Ø§Ù„Ø© Ø§Ù„Ø·Ù„Ø¨ ÙˆØ§Ù„Ø·Ø§ÙˆÙ„Ø©
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: 'closed' },
+    });
+
+    if (order.tableId) {
+      await prisma.table.update({
+        where: { id: order.tableId },
+        data: { status: 'free' },
+      });
+    }
+
+    return invoice;
+  }
+
+  async findAll(businessUnitId?: string) {
+    return prisma.invoice.findMany({
+      where: businessUnitId ? { businessUnitId } : undefined,
+      include: {
+        items: { include: { item: true } },
+        party: true,
+        order: { include: { table: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const invoice = await prisma.invoice.findUnique({
+      where: { id },
+      include: {
+        items: { include: { item: true } },
+        party: true,
+        order: { include: { table: true } },
+      },
+    });
+    if (!invoice) {
+      throw new NotFoundException(`Invoice with id ${id} not found`);
+    }
+    return invoice;
+  }
+
+  async update(id: string, updateInvoiceDto: UpdateInvoiceDto) {
+    await this.findOne(id);
+    return prisma.invoice.update({
+      where: { id },
+      data: {
+        status: updateInvoiceDto.status,
+        discount: updateInvoiceDto.discount,
+      },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return prisma.invoice.delete({ where: { id } });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\invoices\dto\create-invoice.dto.ts
+========================================
+export class CreateInvoiceDto {
+  orderId: string;
+  partyId: string;
+  businessUnitId: string;
+  discount?: number;
+  tax?: number;
+  service?: number;
+  notes?: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\invoices\dto\update-invoice.dto.ts
+========================================
+export class UpdateInvoiceDto {
+  status?: 'draft' | 'issued' | 'paid' | 'cancelled';
+  discount?: number;
+  tax?: number;
+  service?: number;
+  notes?: string;
+  dueDate?: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\orders\orders.controller.ts
+========================================
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { OrdersService } from './orders.service';
+import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderDto } from './dto/update-order.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('orders')
+@UseGuards(JwtAuthGuard)
+export class OrdersController {
+  constructor(private readonly ordersService: OrdersService) {}
+
+  @Post()
+  create(@Body() createOrderDto: CreateOrderDto) {
+    return this.ordersService.create(createOrderDto);
+  }
+
+  @Get()
+  findAll(@Query('businessUnitId') businessUnitId?: string) {
+    return this.ordersService.findAll(businessUnitId);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.ordersService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateOrderDto: UpdateOrderDto) {
+    return this.ordersService.update(id, updateOrderDto);
+  }
+
+  @Patch(':id/status')
+  updateStatus(@Param('id') id: string, @Body('status') status: string) {
+    return this.ordersService.updateStatus(id, status);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.ordersService.remove(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\orders\orders.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { OrdersService } from './orders.service';
+import { OrdersController } from './orders.controller';
+
+@Module({
+  providers: [OrdersService],
+  controllers: [OrdersController],
+})
+export class OrdersModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\orders\orders.service.ts
+========================================
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateOrderDto } from './dto/create-order.dto';
+import { UpdateOrderDto } from './dto/update-order.dto';
+
+@Injectable()
+export class OrdersService {
+  async create(createOrderDto: CreateOrderDto) {
+    // 1. Ù†ØªØ£ÙƒØ¯ Ù…Ù† Ø§Ù„Ø·Ø§ÙˆÙ„Ø©
+    const table = await prisma.table.findUnique({
+      where: { id: createOrderDto.tableId },
+    });
+    if (!table) {
+      throw new NotFoundException(`Table with id ${createOrderDto.tableId} not found`);
+    }
+
+    // 2. Ù†ØªØ£ÙƒØ¯ Ù…Ù† Ø§Ù„Ø£ØµÙ†Ø§Ù ÙˆÙ†Ø¬ÙŠØ¨ Ø£Ø³Ø¹Ø§Ø±Ù‡Ø§
+    let total = 0;
+    const orderItems = [];
+    for (const item of createOrderDto.items) {
+      const inventoryItem = await prisma.inventoryItem.findUnique({
+        where: { id: item.itemId },
+      });
+      if (!inventoryItem) {
+        throw new NotFoundException(`Item with id ${item.itemId} not found`);
+      }
+      const price = inventoryItem.sellPrice;
+      const itemTotal = price * item.quantity;
+      total += itemTotal;
+      orderItems.push({
+        itemId: item.itemId,
+        quantity: item.quantity,
+        price: price,
+        total: itemTotal,
+        note: item.note,
+      });
+    }
+
+    // 3. Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ø·Ù„Ø¨
+    return prisma.order.create({
+      data: {
+        tableId: createOrderDto.tableId,
+        businessUnitId: createOrderDto.businessUnitId,
+        note: createOrderDto.note,
+        total: total,
+        status: 'open',
+        items: {
+          create: orderItems,
+        },
+      },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+    });
+  }
+
+  async findAll(businessUnitId?: string) {
+    return prisma.order.findMany({
+      where: businessUnitId ? { businessUnitId } : undefined,
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findActive(businessUnitId?: string) {
+    return prisma.order.findMany({
+      where: {
+        businessUnitId: businessUnitId || undefined,
+        status: { not: 'closed' },
+      },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const order = await prisma.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+    });
+    if (!order) {
+      throw new NotFoundException(`Order with id ${id} not found`);
+    }
+    return order;
+  }
+
+  async update(id: string, updateOrderDto: UpdateOrderDto) {
+    await this.findOne(id);
+    return prisma.order.update({
+      where: { id },
+      data: {
+        tableId: updateOrderDto.tableId,
+        status: updateOrderDto.status,
+        note: updateOrderDto.note,
+        discount: updateOrderDto.discount,
+      },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+    });
+  }
+
+  async updateStatus(id: string, status: string) {
+    await this.findOne(id);
+    return prisma.order.update({
+      where: { id },
+      data: { status },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        table: true,
+      },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return prisma.order.delete({ where: { id } });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\orders\dto\create-order.dto.ts
+========================================
+export class CreateOrderDto {
+  tableId: string;
+  businessUnitId: string;
+  note?: string;
+  items: {
+    itemId: string;
+    quantity: number;
+    note?: string;
+  }[];
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\orders\dto\update-order.dto.ts
+========================================
+export class UpdateOrderDto {
+  tableId?: string;
+  status?: string;
+  note?: string;
+  discount?: number;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\parties\parties.controller.ts
+========================================
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { PartiesService } from './parties.service';
+import { CreatePartyDto } from './dto/create-party.dto';
+import { UpdatePartyDto } from './dto/update-party.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('parties')
+@UseGuards(JwtAuthGuard)
+export class PartiesController {
+  constructor(private readonly partiesService: PartiesService) {}
+
+  @Post()
+  create(@Body() createPartyDto: CreatePartyDto) {
+    return this.partiesService.create(createPartyDto);
+  }
+
+  @Get()
+  findAll(@Query('businessUnitId') businessUnitId?: string, @Query('type') type?: string) {
+    return this.partiesService.findAll(businessUnitId, type);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.partiesService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updatePartyDto: UpdatePartyDto) {
+    return this.partiesService.update(id, updatePartyDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.partiesService.remove(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\parties\parties.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { PartiesService } from './parties.service';
+import { PartiesController } from './parties.controller';
+
+@Module({
+  providers: [PartiesService],
+  controllers: [PartiesController],
+})
+export class PartiesModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\parties\parties.service.ts
+========================================
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreatePartyDto } from './dto/create-party.dto';
+import { UpdatePartyDto } from './dto/update-party.dto';
+
+@Injectable()
+export class PartiesService {
+  async create(createPartyDto: CreatePartyDto) {
+    const businessUnit = await prisma.businessUnit.findUnique({
+      where: { id: createPartyDto.businessUnitId },
+    });
+    if (!businessUnit) {
+      throw new NotFoundException(`BusinessUnit with id ${createPartyDto.businessUnitId} not found`);
+    }
+
+    return prisma.party.create({
+      data: {
+        name: createPartyDto.name,
+        nameEn: createPartyDto.nameEn,
+        phone: createPartyDto.phone,
+        email: createPartyDto.email,
+        address: createPartyDto.address,
+        taxNumber: createPartyDto.taxNumber,
+        type: createPartyDto.type,
+        businessUnitId: createPartyDto.businessUnitId,
+      },
+    });
+  }
+
+  async findAll(businessUnitId?: string, type?: string) {
+    return prisma.party.findMany({
+      where: {
+        businessUnitId: businessUnitId ? businessUnitId : undefined,
+        type: type ? type : undefined,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const party = await prisma.party.findUnique({ where: { id } });
+    if (!party) throw new NotFoundException(`Party with id ${id} not found`);
+    return party;
+  }
+
+  async update(id: string, updatePartyDto: UpdatePartyDto) {
+    await this.findOne(id);
+    return prisma.party.update({
+      where: { id },
+      data: updatePartyDto,
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return prisma.party.delete({ where: { id } });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\parties\dto\create-party.dto.ts
+========================================
+export class CreatePartyDto {
+  name: string;
+  nameEn?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  taxNumber?: string;
+  type: 'CUSTOMER' | 'SUPPLIER';
+  businessUnitId: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\parties\dto\update-party.dto.ts
+========================================
+export class UpdatePartyDto {
+  name?: string;
+  nameEn?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  taxNumber?: string;
+  type?: 'CUSTOMER' | 'SUPPLIER';
+  businessUnitId?: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\print\print.controller.ts
+========================================
+// backend/src/print/print.controller.ts
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
+import { PrintService } from './print.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('print')
+@UseGuards(JwtAuthGuard)
+export class PrintController {
+  constructor(private printService: PrintService) {}
+
+  @Get('invoice/:id')
+  getInvoice(@Param('id') id: string) {
+    return this.printService.getInvoiceData(id);
+  }
+
+  @Get('kitchen-order/:id')
+  getKitchenOrder(@Param('id') id: string) {
+    return this.printService.getKitchenOrderData(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\print\print.service.ts
+========================================
+// backend/src/print/print.service.ts
+import { Injectable } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+
+@Injectable()
+export class PrintService {
+  // Ø¬Ù„Ø¨ Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„ÙØ§ØªÙˆØ±Ø©
+  async getInvoiceData(invoiceId: string) {
+    const invoice = await prisma.invoice.findUnique({
+      where: { id: invoiceId },
+      include: {
+        items: { include: { item: true } },
+        party: true,
+        order: { include: { table: true } },
+      },
+    });
+    if (!invoice) throw new Error('Invoice not found');
+
+    return {
+      number: invoice.number,
+      date: invoice.createdAt,
+      partyName: invoice.party?.name || 'â€”',
+      tableNumber: invoice.order?.table?.number || 'â€”',
+      items: invoice.items.map((item) => ({
+        name: item.item.nameAr,
+        quantity: item.quantity,
+        price: item.unitPrice,
+        total: item.total,
+      })),
+      subtotal: invoice.subtotal,
+      discount: invoice.discount,
+      tax: invoice.tax,
+      total: invoice.total,
+    };
+  }
+
+  // Ø¬Ù„Ø¨ Ø¨ÙŠØ§Ù†Ø§Øª Ø£ÙˆØ±Ø¯Ø± Ø§Ù„Ù…Ø·Ø¨Ø®
+  async getKitchenOrderData(orderId: string) {
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: {
+        items: { include: { item: true } },
+        table: true,
+      },
+    });
+    if (!order) throw new Error('Order not found');
+
+    return {
+      tableNumber: order.table?.number || 'â€”',
+      items: order.items.map((item) => ({
+        name: item.item.nameAr,
+        quantity: item.quantity,
+        note: item.note,
+      })),
+      note: order.note,
+      createdAt: order.createdAt,
+    };
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\reports\reports.controller.ts
+========================================
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ReportsService } from './reports.service';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('reports')
+@UseGuards(JwtAuthGuard)
+export class ReportsController {
+  constructor(private readonly reportsService: ReportsService) {}
+
+  @Get('dashboard')
+  getDashboardStats(@Query('businessUnitId') businessUnitId: string) {
+    return this.reportsService.getDashboardStats(businessUnitId);
+  }
+
+  @Get('sales')
+  getSalesReport(
+    @Query('businessUnitId') businessUnitId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+  ) {
+    return this.reportsService.getSalesReport(businessUnitId, from, to);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\reports\reports.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { ReportsService } from './reports.service';
+import { ReportsController } from './reports.controller';
+
+@Module({
+  providers: [ReportsService],
+  controllers: [ReportsController],
+})
+export class ReportsModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\reports\reports.service.ts
+========================================
+import { Injectable } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+
+@Injectable()
+export class ReportsService {
+  // ØªÙ‚Ø±ÙŠØ± Ù„ÙˆØ­Ø© Ø§Ù„ØªØ­ÙƒÙ… (Dashboard)
+  async getDashboardStats(businessUnitId: string) {
+    // 1. Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø¹Ø¯Ø¯ Ø§Ù„Ø£ØµÙ†Ø§Ù
+    const totalItems = await prisma.inventoryItem.count({
+      where: { businessUnitId },
+    });
+
+    // 2. Ù‚ÙŠÙ…Ø© Ø§Ù„Ù…Ø®Ø²ÙˆÙ† (Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø³Ø¹Ø± Ø§Ù„ØªÙƒÙ„ÙØ© Ã— Ø§Ù„ÙƒÙ…ÙŠØ©)
+    const inventoryItems = await prisma.inventoryItem.findMany({
+      where: { businessUnitId },
+    });
+    // Ù…Ù„Ø§Ø­Ø¸Ø©: Ø§Ø­Ù†Ø§ Ù…Ø­ØªØ§Ø¬ÙŠÙ† Ù†Ø¶ÙŠÙ ÙƒÙ…ÙŠØ© Ø§Ù„Ù…Ø®Ø²ÙˆÙ† ÙÙŠ Ø¬Ø¯ÙˆÙ„ Ù…Ù†ÙØµÙ„ Ø¹Ø´Ø§Ù† Ù†Ø­Ø³Ø¨Ù‡Ø§ ØµØ­
+    // Ù„ÙƒÙ† Ø¯Ù„ÙˆÙ‚ØªÙŠ Ù‡Ù†Ø­Ø³Ø¨ Ù‚ÙŠÙ…Ø© Ø§Ù„Ù…Ø®Ø²ÙˆÙ† Ø¨Ù†Ø§Ø¡Ù‹ Ø¹Ù„Ù‰ Ø§Ù„Ø£ØµÙ†Ø§Ù Ø§Ù„Ù…ÙˆØ¬ÙˆØ¯Ø© (ØªÙ‚Ø¯ÙŠØ±ÙŠ)
+    const stockValue = inventoryItems.reduce((sum, item) => sum + item.costPrice * 10, 0);
+
+    // 3. Ù…Ø¨ÙŠØ¹Ø§Øª Ø§Ù„ÙŠÙˆÙ…
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const todayOrders = await prisma.order.findMany({
+      where: {
+        businessUnitId,
+        createdAt: {
+          gte: today,
+          lt: tomorrow,
+        },
+      },
+    });
+    const todaySales = todayOrders.reduce((sum, order) => sum + order.total, 0);
+    const todayOrdersCount = todayOrders.length;
+
+    // 4. Ø¹Ø¯Ø¯ Ø§Ù„Ø·Ø§ÙˆÙ„Ø§Øª Ø§Ù„Ù…ÙØªÙˆØ­Ø©
+    const openTables = await prisma.table.count({
+      where: {
+        businessUnitId,
+        status: 'occupied',
+      },
+    });
+
+    // 5. Ø¹Ø¯Ø¯ Ø§Ù„ØªÙ†Ø¨ÙŠÙ‡Ø§Øª (Ø£ØµÙ†Ø§Ù Ù…Ù†Ø®ÙØ¶Ø©)
+    const lowStockItems = await prisma.inventoryItem.count({
+      where: {
+        businessUnitId,
+        minStock: {
+          gt: 0,
+        },
+      },
+    });
+
+    // 6. Ø¢Ø®Ø± Ù¥ Ø·Ù„Ø¨Ø§Øª
+    const recentOrders = await prisma.order.findMany({
+      where: { businessUnitId },
+      take: 5,
+      orderBy: { createdAt: 'desc' },
+      include: {
+        table: true,
+        items: {
+          include: {
+            item: true,
+          },
+        },
+      },
+    });
+
+    // 7. Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„ÙÙˆØ§ØªÙŠØ± ÙˆØ§Ù„Ø±Ø¨Ø­
+    const invoices = await prisma.invoice.findMany({
+      where: { businessUnitId },
+    });
+    const totalInvoices = invoices.length;
+    const totalRevenue = invoices.reduce((sum, inv) => sum + inv.total, 0);
+
+    // 8. Ø§Ù„Ø£ØµÙ†Ø§Ù Ø§Ù„Ø£ÙƒØ«Ø± Ù…Ø¨ÙŠØ¹Ø§Ù‹ (Ø£Ø¹Ù„Ù‰ Ù¥)
+    const orderItems = await prisma.orderItem.findMany({
+      where: {
+        order: {
+          businessUnitId,
+        },
+      },
+      include: {
+        item: true,
+        order: true,
+      },
+    });
+
+    const itemSales: Record<string, { name: string; quantity: number; revenue: number }> = {};
+    for (const oi of orderItems) {
+      if (!itemSales[oi.itemId]) {
+        itemSales[oi.itemId] = {
+          name: oi.item.nameAr,
+          quantity: 0,
+          revenue: 0,
+        };
+      }
+      itemSales[oi.itemId].quantity += oi.quantity;
+      itemSales[oi.itemId].revenue += oi.total;
+    }
+
+    const topItems = Object.values(itemSales)
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 5);
+
+    return {
+      totalItems,
+      stockValue: Math.round(stockValue * 100) / 100,
+      todaySales: Math.round(todaySales * 100) / 100,
+      todayOrdersCount,
+      openTables,
+      lowStockItems,
+      recentOrders: recentOrders.map((order) => ({
+        id: order.id,
+        tableNumber: order.table?.number || 0,
+        total: order.total,
+        status: order.status,
+        createdAt: order.createdAt,
+        items: order.items.map((item) => ({
+          name: item.item.nameAr,
+          quantity: item.quantity,
+        })),
+      })),
+      totalInvoices,
+      totalRevenue: Math.round(totalRevenue * 100) / 100,
+      topItems,
+    };
+  }
+
+  // ØªÙ‚Ø±ÙŠØ± Ø§Ù„Ù…Ø¨ÙŠØ¹Ø§Øª (Ù…Ø¹ ÙÙ„ØªØ± ØªØ§Ø±ÙŠØ®)
+  async getSalesReport(businessUnitId: string, fromDate?: string, toDate?: string) {
+    const from = fromDate ? new Date(fromDate) : new Date(0);
+    const to = toDate ? new Date(toDate) : new Date();
+
+    const invoices = await prisma.invoice.findMany({
+      where: {
+        businessUnitId,
+        createdAt: {
+          gte: from,
+          lte: to,
+        },
+      },
+      include: {
+        items: {
+          include: {
+            item: true,
+          },
+        },
+        party: true,
+        order: {
+          include: {
+            table: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const totalSales = invoices.reduce((sum, inv) => sum + inv.total, 0);
+    const totalTax = invoices.reduce((sum, inv) => sum + inv.tax, 0);
+    const totalDiscount = invoices.reduce((sum, inv) => sum + inv.discount, 0);
+
+    return {
+      summary: {
+        totalInvoices: invoices.length,
+        totalSales: Math.round(totalSales * 100) / 100,
+        totalTax: Math.round(totalTax * 100) / 100,
+        totalDiscount: Math.round(totalDiscount * 100) / 100,
+        averageInvoice: invoices.length > 0 ? Math.round((totalSales / invoices.length) * 100) / 100 : 0,
+      },
+      invoices: invoices.map((inv) => ({
+        id: inv.id,
+        number: inv.number,
+        date: inv.createdAt,
+        partyName: inv.party?.name || 'â€”',
+        tableNumber: inv.order?.table?.number || 0,
+        subtotal: inv.subtotal,
+        discount: inv.discount,
+        tax: inv.tax,
+        total: inv.total,
+        status: inv.status,
+        items: inv.items.map((item) => ({
+          name: item.item.nameAr,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          total: item.total,
+        })),
+      })),
+    };
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\tables\tables.controller.ts
+========================================
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { TablesService } from './tables.service';
+import { CreateTableDto } from './dto/create-table.dto';
+import { UpdateTableDto } from './dto/update-table.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+
+@Controller('tables')
+@UseGuards(JwtAuthGuard)
+export class TablesController {
+  constructor(private readonly tablesService: TablesService) {}
+
+  @Post()
+  create(@Body() createTableDto: CreateTableDto) {
+    return this.tablesService.create(createTableDto);
+  }
+
+  @Get()
+  findAll(@Query('businessUnitId') businessUnitId?: string) {
+    return this.tablesService.findAll(businessUnitId);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    return this.tablesService.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateTableDto: UpdateTableDto) {
+    return this.tablesService.update(id, updateTableDto);
+  }
+
+  @Patch(':id/status')
+  updateStatus(@Param('id') id: string, @Body('status') status: string) {
+    return this.tablesService.updateStatus(id, status);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.tablesService.remove(id);
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\tables\tables.module.ts
+========================================
+import { Module } from '@nestjs/common';
+import { TablesService } from './tables.service';
+import { TablesController } from './tables.controller';
+
+@Module({
+  providers: [TablesService],
+  controllers: [TablesController],
+})
+export class TablesModule {}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\tables\tables.service.ts
+========================================
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { prisma } from '../prisma-client';
+import { CreateTableDto } from './dto/create-table.dto';
+import { UpdateTableDto } from './dto/update-table.dto';
+
+@Injectable()
+export class TablesService {
+  async create(createTableDto: CreateTableDto) {
+    const businessUnit = await prisma.businessUnit.findUnique({
+      where: { id: createTableDto.businessUnitId },
+    });
+    if (!businessUnit) {
+      throw new NotFoundException(`BusinessUnit with id ${createTableDto.businessUnitId} not found`);
+    }
+    return prisma.table.create({
+      data: {
+        number: createTableDto.number,
+        name: createTableDto.name,
+        status: createTableDto.status || 'free',
+        businessUnitId: createTableDto.businessUnitId,
+      },
+    });
+  }
+
+  async findAll(businessUnitId?: string) {
+    return prisma.table.findMany({
+      where: businessUnitId ? { businessUnitId } : undefined,
+      orderBy: { number: 'asc' },
+    });
+  }
+
+  async findOne(id: string) {
+    const table = await prisma.table.findUnique({ where: { id } });
+    if (!table) throw new NotFoundException(`Table with id ${id} not found`);
+    return table;
+  }
+
+  async update(id: string, updateTableDto: UpdateTableDto) {
+    await this.findOne(id);
+    return prisma.table.update({
+      where: { id },
+      data: updateTableDto,
+    });
+  }
+
+  async updateStatus(id: string, status: string) {
+    await this.findOne(id);
+    return prisma.table.update({
+      where: { id },
+      data: { status },
+    });
+  }
+
+  async remove(id: string) {
+    await this.findOne(id);
+    return prisma.table.delete({ where: { id } });
+  }
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\tables\dto\create-table.dto.ts
+========================================
+export class CreateTableDto {
+  number: number;
+  name?: string;
+  status?: string;
+  businessUnitId: string;
+}
+
+========================================
+FILE: C:\Users\Ali\TreeTrunk-Enterprise\backend\src\tables\dto\update-table.dto.ts
+========================================
+export class UpdateTableDto {
+  number?: number;
+  name?: string;
+  status?: string;
+  businessUnitId?: string;
+}
+
